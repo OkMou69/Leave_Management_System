@@ -1,34 +1,39 @@
-package com.example.leavesystem.model
+package com.example.leavesystem.employee
 
-import android.content.Context
+import android.os.Bundle
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.example.leavesystem.R
+import com.example.leavesystem.model.EmployeeSession
+import com.example.leavesystem.model.UserRepository
 
-object LeaveRepository {
+class ProfileActivity : AppCompatActivity() {
 
-    private var leaveDao: LeaveDao? = null
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-    fun init(context: Context) {
-        if (leaveDao == null) {
-            leaveDao = AppDatabase.getInstance(context).leaveDao()
-        }
+        setContentView(R.layout.activity_profile)
+
+        val tvEmployeeName = findViewById<TextView>(R.id.tvEmployeeName)
+        val tvDepartment = findViewById<TextView>(R.id.tvDepartment)
+        val tvAnnualLeave = findViewById<TextView>(R.id.tvAnnualLeave)
+        val tvMedicalLeave = findViewById<TextView>(R.id.tvMedicalLeave)
+        val tvEmergencyLeave = findViewById<TextView>(R.id.tvEmergencyLeave)
+
+        UserRepository.init(this)
+        val user = UserRepository.getUserByUsername(EmployeeSession.username)
+            ?: EmployeeSession.currentUser
+
+        tvEmployeeName.text = EmployeeSession.employeeName.replaceFirstChar { it.uppercase() }
+        tvDepartment.text = "Department: ${user?.department ?: ""}"
+        tvAnnualLeave.text = "${user?.annualLeaveBalance ?: 0} Hours"
+        tvMedicalLeave.text = "${user?.medicalLeaveBalance ?: 0} Hours"
+        tvEmergencyLeave.text = "${user?.emergencyLeaveBalance ?: 0} Hours"
     }
 
-    fun addLeaveApplication(application: LeaveApplication) {
-        leaveDao?.insert(
-            LeaveEntity(
-                employeeName = application.employeeName,
-                department = application.department,
-                leaveType = application.leaveType,
-                date = application.date,
-                startTime = application.startTime,
-                endTime = application.endTime,
-                totalHours = application.totalHours,
-                reason = application.reason,
-                status = application.status
-            )
-        )
-    }
-
-    fun updateLeaveStatus(id: Int, newStatus: String) {
-        leaveDao?.updateStatus(id, newStatus)
+    override fun finish() {
+        super.finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
     }
 }
