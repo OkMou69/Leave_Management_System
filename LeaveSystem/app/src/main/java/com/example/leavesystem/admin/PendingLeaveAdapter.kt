@@ -8,8 +8,8 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.leavesystem.R
 import com.example.leavesystem.model.LeaveApplication
-import com.example.leavesystem.model.EmployeeSession
-import com.example.leavesystem.model.UserData
+import com.example.leavesystem.model.LeaveRepository
+import com.example.leavesystem.model.UserRepository
 
 class PendingLeaveAdapter(
     private val leaveList: MutableList<LeaveApplication>,
@@ -19,44 +19,22 @@ class PendingLeaveAdapter(
     class ViewHolder(view: View) :
         RecyclerView.ViewHolder(view) {
 
-        val tvEmployee =
-            view.findViewById<TextView>(R.id.tvEmployee)
-
-        val tvDepartment =
-            view.findViewById<TextView>(R.id.tvDepartment)
-
-        val tvLeaveType =
-            view.findViewById<TextView>(R.id.tvLeaveType)
-
-        val tvReason =
-            view.findViewById<TextView>(R.id.tvReason)
-
-        val tvHours =
-            view.findViewById<TextView>(R.id.tvHours)
-
-        val tvStatus =
-            view.findViewById<TextView>(R.id.tvStatus)
-
-        val btnApprove =
-            view.findViewById<Button>(R.id.btnApprove)
-
-        val btnReject =
-            view.findViewById<Button>(R.id.btnReject)
+        val tvEmployee = view.findViewById<TextView>(R.id.tvEmployee)
+        val tvDepartment = view.findViewById<TextView>(R.id.tvDepartment)
+        val tvLeaveType = view.findViewById<TextView>(R.id.tvLeaveType)
+        val tvReason = view.findViewById<TextView>(R.id.tvReason)
+        val tvHours = view.findViewById<TextView>(R.id.tvHours)
+        val tvStatus = view.findViewById<TextView>(R.id.tvStatus)
+        val btnApprove = view.findViewById<Button>(R.id.btnApprove)
+        val btnReject = view.findViewById<Button>(R.id.btnReject)
     }
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
     ): ViewHolder {
-
-        val view = LayoutInflater.from(
-            parent.context
-        ).inflate(
-            R.layout.item_pending_leave,
-            parent,
-            false
-        )
-
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_pending_leave, parent, false)
         return ViewHolder(view)
     }
 
@@ -64,144 +42,52 @@ class PendingLeaveAdapter(
         holder: ViewHolder,
         position: Int
     ) {
-
         val leave = leaveList[position]
 
-        holder.tvEmployee.text =
-            leave.employeeName
-
-        holder.tvDepartment.text =
-            "${leave.department} Department"
-
-        holder.tvLeaveType.text =
-            leave.leaveType
-
-        holder.tvHours.text =
-            "Hours Requested: ${leave.totalHours}"
-
-        holder.tvReason.text =
-            "Reason: ${leave.reason}"
+        holder.tvEmployee.text = leave.employeeName
+        holder.tvDepartment.text = "${leave.department} Department"
+        holder.tvLeaveType.text = leave.leaveType
+        holder.tvHours.text = "Hours Requested: ${leave.totalHours}"
+        holder.tvReason.text = "Reason: ${leave.reason}"
 
         when (leave.status) {
-
             "Approved" -> {
-
-                holder.tvStatus.text =
-                    "✓ Approved"
-
-                holder.tvStatus.setBackgroundResource(
-                    R.drawable.bg_status_approved
-                )
+                holder.tvStatus.text = "✓ Approved"
+                holder.tvStatus.setBackgroundResource(R.drawable.bg_status_approved)
             }
-
             "Rejected" -> {
-
-                holder.tvStatus.text =
-                    "✕ Rejected"
-
-                holder.tvStatus.setBackgroundResource(
-                    R.drawable.bg_status_rejected
-                )
+                holder.tvStatus.text = "✕ Rejected"
+                holder.tvStatus.setBackgroundResource(R.drawable.bg_status_rejected)
             }
-
             else -> {
-
-                holder.tvStatus.text =
-                    "⏳ Pending"
-
-                holder.tvStatus.setBackgroundResource(
-                    R.drawable.bg_status_pending
-                )
+                holder.tvStatus.text = "⏳ Pending"
+                holder.tvStatus.setBackgroundResource(R.drawable.bg_status_pending)
             }
         }
 
         holder.btnApprove.setOnClickListener {
-
-            leave.status = "Approved"
-
-            val employee =
-                UserData.users.find {
-
-                    it.username.equals(
-                        leave.employeeName,
-                        ignoreCase = true
-                    )
-                }
-
-            when (leave.leaveType) {
-
-                "Annual Leave" -> {
-
-                    employee?.annualLeaveBalance =
-                        employee?.annualLeaveBalance?.minus(
-                            leave.totalHours
-                        ) ?: 0
-                }
-
-                "Medical Leave" -> {
-
-                    employee?.medicalLeaveBalance =
-                        employee?.medicalLeaveBalance?.minus(
-                            leave.totalHours
-                        ) ?: 0
-                }
-
-                "Emergency Leave" -> {
-
-                    employee?.emergencyLeaveBalance =
-                        employee?.emergencyLeaveBalance?.minus(
-                            leave.totalHours
-                        ) ?: 0
-                }
-            }
-
-            val currentPosition =
-                holder.adapterPosition
-
-            if (
-                currentPosition !=
-                RecyclerView.NO_POSITION
-            ) {
-
-                leaveList.removeAt(
-                    currentPosition
-                )
-
-                notifyItemRemoved(
-                    currentPosition
-                )
-
-                if (leaveList.isEmpty()) {
-
-                    onListEmpty()
-                }
-            }
+            LeaveRepository.updateLeaveStatus(leave, "Approved")
+            UserRepository.deductLeaveBalance(
+                username = leave.employeeName,
+                leaveType = leave.leaveType,
+                hours = leave.totalHours
+            )
+            removeItem(holder)
         }
 
         holder.btnReject.setOnClickListener {
+            LeaveRepository.updateLeaveStatus(leave, "Rejected")
+            removeItem(holder)
+        }
+    }
 
-            leave.status = "Rejected"
-
-            val currentPosition =
-                holder.adapterPosition
-
-            if (
-                currentPosition !=
-                RecyclerView.NO_POSITION
-            ) {
-
-                leaveList.removeAt(
-                    currentPosition
-                )
-
-                notifyItemRemoved(
-                    currentPosition
-                )
-
-                if (leaveList.isEmpty()) {
-
-                    onListEmpty()
-                }
+    private fun removeItem(holder: ViewHolder) {
+        val currentPosition = holder.adapterPosition
+        if (currentPosition != RecyclerView.NO_POSITION) {
+            leaveList.removeAt(currentPosition)
+            notifyItemRemoved(currentPosition)
+            if (leaveList.isEmpty()) {
+                onListEmpty()
             }
         }
     }
