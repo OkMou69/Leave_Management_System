@@ -1,27 +1,51 @@
 package com.example.leavesystem.model
 
+import android.content.Context
+
 object UserRepository {
 
-    fun findByUsername(username: String): User? {
-        return UserData.users.find {
-            it.username.equals(username, ignoreCase = true)
+    private var userDao: UserDao? = null
+
+    fun init(context: Context) {
+        if (userDao != null) return
+        val dao = AppDatabase.getInstance(context).userDao()
+        userDao = dao
+
+        if (dao.countUsers() == 0) {
+            dao.insertAll(
+                UserData.users.map {
+                    UserEntity(
+                        username = it.username,
+                        password = it.password,
+                        department = it.department,
+                        role = it.role,
+                        annualLeaveBalance = it.annualLeaveBalance,
+                        medicalLeaveBalance = it.medicalLeaveBalance,
+                        emergencyLeaveBalance = it.emergencyLeaveBalance
+                    )
+                }
+            )
         }
     }
 
     fun authenticate(username: String, password: String): User? {
-        return UserData.users.find {
-            it.username == username && it.password == password
-        }
+        val entity = userDao?.authenticate(username, password) ?: return null
+        return User(
+            username = entity.username,
+            password = entity.password,
+            department = entity.department,
+            role = entity.role,
+            annualLeaveBalance = entity.annualLeaveBalance,
+            medicalLeaveBalance = entity.medicalLeaveBalance,
+            emergencyLeaveBalance = entity.emergencyLeaveBalance
+        )
     }
 
     fun deductLeaveBalance(username: String, leaveType: String, hours: Int) {
-        val employee = findByUsername(username) ?: return
         when (leaveType) {
-            "Annual Leave" -> employee.annualLeaveBalance -= hours
-            "Medical Leave" -> employee.medicalLeaveBalance -= hours
-            "Emergency Leave" -> employee.emergencyLeaveBalance -= hours
+            "Annual Leave" -> userDao?.deductAnnualLeave(username, hours)
+            "Medical Leave" -> userDao?.deductMedicalLeave(username, hours)
+            "Emergency Leave" -> userDao?.deductEmergencyLeave(username, hours)
         }
     }
-
-    fun getAllUsers(): List<User> = UserData.users.toList()
 }
