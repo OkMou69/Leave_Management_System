@@ -21,44 +21,22 @@ class PendingLeaveAdapter(
     class ViewHolder(view: View) :
         RecyclerView.ViewHolder(view) {
 
-        val tvEmployee =
-            view.findViewById<TextView>(R.id.tvEmployee)
-
-        val tvDepartment =
-            view.findViewById<TextView>(R.id.tvDepartment)
-
-        val tvLeaveType =
-            view.findViewById<TextView>(R.id.tvLeaveType)
-
-        val tvReason =
-            view.findViewById<TextView>(R.id.tvReason)
-
-        val tvHours =
-            view.findViewById<TextView>(R.id.tvHours)
-
-        val tvStatus =
-            view.findViewById<TextView>(R.id.tvStatus)
-
-        val btnApprove =
-            view.findViewById<Button>(R.id.btnApprove)
-
-        val btnReject =
-            view.findViewById<Button>(R.id.btnReject)
+        val tvEmployee: TextView = view.findViewById(R.id.tvEmployee)
+        val tvDepartment: TextView = view.findViewById(R.id.tvDepartment)
+        val tvLeaveType: TextView = view.findViewById(R.id.tvLeaveType)
+        val tvReason: TextView = view.findViewById(R.id.tvReason)
+        val tvHours: TextView = view.findViewById(R.id.tvHours)
+        val tvStatus: TextView = view.findViewById(R.id.tvStatus)
+        val btnApprove: Button = view.findViewById(R.id.btnApprove)
+        val btnReject: Button = view.findViewById(R.id.btnReject)
     }
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
     ): ViewHolder {
-
-        val view = LayoutInflater.from(
-            parent.context
-        ).inflate(
-            R.layout.item_pending_leave,
-            parent,
-            false
-        )
-
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_pending_leave, parent, false)
         return ViewHolder(view)
     }
 
@@ -66,171 +44,96 @@ class PendingLeaveAdapter(
         holder: ViewHolder,
         position: Int
     ) {
-
         val leave = leaveList[position]
 
-        holder.tvEmployee.text =
-            leave.employeeName
-
-        holder.tvDepartment.text =
-            "${leave.department} Department"
-
-        holder.tvLeaveType.text =
-            leave.leaveType
-
-        holder.tvHours.text =
-            "Hours Requested: ${leave.totalHours}"
-
-        holder.tvReason.text =
-            "Reason: ${leave.reason}"
+        holder.tvEmployee.text = leave.employeeName
+        holder.tvDepartment.text = "${leave.department} Department"
+        holder.tvLeaveType.text = leave.leaveType
+        holder.tvHours.text = "Hours Requested: ${leave.totalHours}"
+        holder.tvReason.text = "Reason: ${leave.reason}"
 
         when (leave.status) {
-
             "Approved" -> {
-
-                holder.tvStatus.text =
-                    "✓ Approved"
-
-                holder.tvStatus.setBackgroundResource(
-                    R.drawable.bg_status_approved
-                )
+                holder.tvStatus.text = "✓ Approved"
+                holder.tvStatus.setBackgroundResource(R.drawable.bg_status_approved)
             }
-
             "Rejected" -> {
-
-                holder.tvStatus.text =
-                    "✕ Rejected"
-
-                holder.tvStatus.setBackgroundResource(
-                    R.drawable.bg_status_rejected
-                )
+                holder.tvStatus.text = "✕ Rejected"
+                holder.tvStatus.setBackgroundResource(R.drawable.bg_status_rejected)
             }
-
             else -> {
-
-                holder.tvStatus.text =
-                    "⏳ Pending"
-
-                holder.tvStatus.setBackgroundResource(
-                    R.drawable.bg_status_pending
-                )
+                holder.tvStatus.text = "⏳ Pending"
+                holder.tvStatus.setBackgroundResource(R.drawable.bg_status_pending)
             }
         }
 
         holder.btnApprove.setOnClickListener {
-
-            val inputRemark = EditText(holder.itemView.context).apply {
-                hint = "Enter decision remark (optional)"
-            }
-
-            AlertDialog.Builder(holder.itemView.context)
-                .setTitle("Approve Leave Request")
-                .setView(inputRemark)
-                .setPositiveButton("Confirm") { _, _ ->
-                    leave.status = "Approved"
-                    leave.decisionRemark = inputRemark.text.toString().trim()
-                    leave.reviewedBy = EmployeeSession.username
-
-                    val employee =
-                        UserData.users.find {
-                            it.username.equals(
-                                leave.employeeName,
-                                ignoreCase = true
-                            )
-                        }
-
-                    when (leave.leaveType) {
-
-                        "Annual Leave" -> {
-
-                            employee?.annualLeaveBalance =
-                                employee?.annualLeaveBalance?.minus(
-                                    leave.totalHours
-                                ) ?: 0
-                        }
-
-                        "Medical Leave" -> {
-
-                            employee?.medicalLeaveBalance =
-                                employee?.medicalLeaveBalance?.minus(
-                                    leave.totalHours
-                                ) ?: 0
-                        }
-
-                        "Emergency Leave" -> {
-
-                            employee?.emergencyLeaveBalance =
-                                employee?.emergencyLeaveBalance?.minus(
-                                    leave.totalHours
-                                ) ?: 0
-                        }
+            showDecisionDialog(
+                holder = holder,
+                leave = leave,
+                newStatus = "Approved",
+                title = "Approve Leave Request",
+                hint = "Enter decision remark (optional)",
+                onConfirm = {
+                    val employee = UserData.users.find {
+                        it.username.equals(leave.employeeName, ignoreCase = true)
                     }
-
-                    val currentPosition =
-                        holder.adapterPosition
-
-                    if (
-                        currentPosition !=
-                        RecyclerView.NO_POSITION
-                    ) {
-
-                        leaveList.removeAt(
-                            currentPosition
-                        )
-
-                        notifyItemRemoved(
-                            currentPosition
-                        )
-
-                        if (leaveList.isEmpty()) {
-
-                            onListEmpty()
-                        }
+                    when (leave.leaveType) {
+                        "Annual Leave" -> employee?.annualLeaveBalance =
+                            (employee?.annualLeaveBalance ?: 0) - leave.totalHours
+                        "Medical Leave" -> employee?.medicalLeaveBalance =
+                            (employee?.medicalLeaveBalance ?: 0) - leave.totalHours
+                        "Emergency Leave" -> employee?.emergencyLeaveBalance =
+                            (employee?.emergencyLeaveBalance ?: 0) - leave.totalHours
                     }
                 }
-                .setNegativeButton("Cancel", null)
-                .show()
+            )
         }
 
         holder.btnReject.setOnClickListener {
-
-            val inputRemark = EditText(holder.itemView.context).apply {
+            showDecisionDialog(
+                holder = holder,
+                leave = leave,
+                newStatus = "Rejected",
+                title = "Reject Leave Request",
                 hint = "Enter rejection remark (optional)"
-            }
+            )
+        }
+    }
 
-            AlertDialog.Builder(holder.itemView.context)
-                .setTitle("Reject Leave Request")
-                .setView(inputRemark)
-                .setPositiveButton("Confirm") { _, _ ->
-                    leave.status = "Rejected"
-                    leave.decisionRemark = inputRemark.text.toString().trim()
-                    leave.reviewedBy = EmployeeSession.username
+    private fun showDecisionDialog(
+        holder: ViewHolder,
+        leave: LeaveApplication,
+        newStatus: String,
+        title: String,
+        hint: String,
+        onConfirm: (() -> Unit)? = null
+    ) {
+        val inputRemark = EditText(holder.itemView.context).apply {
+            this.hint = hint
+        }
 
-                    val currentPosition =
-                        holder.adapterPosition
+        AlertDialog.Builder(holder.itemView.context)
+            .setTitle(title)
+            .setView(inputRemark)
+            .setPositiveButton("Confirm") { _, _ ->
+                leave.status = newStatus
+                leave.decisionRemark = inputRemark.text.toString().trim()
+                    .ifEmpty { "No remark provided" }
+                leave.reviewedBy = EmployeeSession.username
+                onConfirm?.invoke()
 
-                    if (
-                        currentPosition !=
-                        RecyclerView.NO_POSITION
-                    ) {
-
-                        leaveList.removeAt(
-                            currentPosition
-                        )
-
-                        notifyItemRemoved(
-                            currentPosition
-                        )
-
-                        if (leaveList.isEmpty()) {
-
-                            onListEmpty()
-                        }
+                val currentPosition = holder.adapterPosition
+                if (currentPosition != RecyclerView.NO_POSITION) {
+                    leaveList.removeAt(currentPosition)
+                    notifyItemRemoved(currentPosition)
+                    if (leaveList.isEmpty()) {
+                        onListEmpty()
                     }
                 }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     override fun getItemCount(): Int {
