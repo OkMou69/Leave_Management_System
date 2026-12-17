@@ -2,16 +2,15 @@ package com.example.leavesystem
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import android.widget.Button
 import android.widget.EditText
-import android.widget.RadioGroup
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import android.widget.RadioButton
-import com.example.leavesystem.model.UserData
-import com.example.leavesystem.model.EmployeeSession
 import com.example.leavesystem.admin.AdminDashboardActivity
 import com.example.leavesystem.employee.EmployeeDashboardActivity
+import com.example.leavesystem.model.EmployeeSession
+import com.example.leavesystem.model.PasswordHasher
+import com.example.leavesystem.model.UserData
 
 class LoginActivity : AppCompatActivity() {
 
@@ -23,65 +22,41 @@ class LoginActivity : AppCompatActivity() {
 
         btnLogin.setOnClickListener {
 
-            val email =
-                findViewById<EditText>(R.id.etEmail)
+            val email = findViewById<EditText>(R.id.etEmail)
+            val password = findViewById<EditText>(R.id.etPassword)
 
-            val password =
-                findViewById<EditText>(R.id.etPassword)
-
-            if (
-                email.text.isEmpty() ||
-                password.text.isEmpty()
-            ) {
-
+            if (email.text.isEmpty() || password.text.isEmpty()) {
                 Toast.makeText(
                     this,
                     "Please fill in all fields",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 return@setOnClickListener
             }
 
-            val username =
-                email.text.toString()
+            val username = email.text.toString().trim()
 
-            val user =
-                UserData.users.find {
-
-                    it.username == username &&
-                            it.password == password.text.toString()
-                }
+            val user = UserData.users.find {
+                it.username == username &&
+                    PasswordHasher.verifyPassword(password.text.toString(), it.password)
+            }
 
             if (user == null) {
-
                 Toast.makeText(
                     this,
                     "Invalid username or password",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 return@setOnClickListener
             }
 
-            EmployeeSession.username =
-                user.username
-
-            EmployeeSession.currentUser =
-                user
-
-            EmployeeSession.employeeName =
-                user.username.replaceFirstChar {
-                    it.uppercase()
-                }
-
-            EmployeeSession.department =
-                user.department
-
-            EmployeeSession.role =
-                user.role
-
-
+            EmployeeSession.username = user.username
+            EmployeeSession.currentUser = user
+            EmployeeSession.employeeName = user.username.replaceFirstChar {
+                it.uppercase()
+            }
+            EmployeeSession.department = user.department
+            EmployeeSession.role = user.role
 
             Toast.makeText(
                 this,
@@ -94,16 +69,13 @@ class LoginActivity : AppCompatActivity() {
             ).postDelayed({
 
                 if (user.role == "ADMIN") {
-
                     startActivity(
                         Intent(
                             this,
                             AdminDashboardActivity::class.java
                         )
                     )
-
                 } else {
-
                     startActivity(
                         Intent(
                             this,
