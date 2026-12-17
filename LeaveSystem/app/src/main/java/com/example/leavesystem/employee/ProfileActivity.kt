@@ -11,24 +11,25 @@ class ProfileActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContentView(R.layout.activity_profile)
-
-        val tvEmployeeName = findViewById<TextView>(R.id.tvEmployeeName)
-        val tvDepartment = findViewById<TextView>(R.id.tvDepartment)
-        val tvAnnualLeave = findViewById<TextView>(R.id.tvAnnualLeave)
-        val tvMedicalLeave = findViewById<TextView>(R.id.tvMedicalLeave)
-        val tvEmergencyLeave = findViewById<TextView>(R.id.tvEmergencyLeave)
-
         UserRepository.init(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        bindProfileData()
+    }
+
+    private fun bindProfileData() {
         val user = UserRepository.getUserByUsername(EmployeeSession.username)
             ?: EmployeeSession.currentUser
 
-        tvEmployeeName.text = EmployeeSession.employeeName.replaceFirstChar { it.uppercase() }
-        tvDepartment.text = "Department: ${user?.department ?: ""}"
-        tvAnnualLeave.text = "${user?.annualLeaveBalance ?: 0} Hours"
-        tvMedicalLeave.text = "${user?.medicalLeaveBalance ?: 0} Hours"
-        tvEmergencyLeave.text = "${user?.emergencyLeaveBalance ?: 0} Hours"
+        findViewById<TextView>(R.id.tvEmployeeName).text =
+            EmployeeSession.employeeName.replaceFirstChar { it.uppercase() }
+        findViewById<TextView>(R.id.tvDepartment).text = "Department: ${user?.department.orEmpty()}"
+        findViewById<TextView>(R.id.tvAnnualLeave).text = "${user?.annualLeaveBalance ?: 0} Hours"
+        findViewById<TextView>(R.id.tvMedicalLeave).text = "${user?.medicalLeaveBalance ?: 0} Hours"
+        findViewById<TextView>(R.id.tvEmergencyLeave).text = "${user?.emergencyLeaveBalance ?: 0} Hours"
     }
 
     override fun finish() {
