@@ -4,11 +4,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
 import com.example.leavesystem.R
-import com.example.leavesystem.model.LeaveApplication
 import com.example.leavesystem.model.EmployeeSession
+import com.example.leavesystem.model.LeaveApplication
 import com.example.leavesystem.model.UserData
 
 class PendingLeaveAdapter(
@@ -117,92 +119,117 @@ class PendingLeaveAdapter(
 
         holder.btnApprove.setOnClickListener {
 
-            leave.status = "Approved"
-
-            val employee =
-                UserData.users.find {
-
-                    it.username.equals(
-                        leave.employeeName,
-                        ignoreCase = true
-                    )
-                }
-
-            when (leave.leaveType) {
-
-                "Annual Leave" -> {
-
-                    employee?.annualLeaveBalance =
-                        employee?.annualLeaveBalance?.minus(
-                            leave.totalHours
-                        ) ?: 0
-                }
-
-                "Medical Leave" -> {
-
-                    employee?.medicalLeaveBalance =
-                        employee?.medicalLeaveBalance?.minus(
-                            leave.totalHours
-                        ) ?: 0
-                }
-
-                "Emergency Leave" -> {
-
-                    employee?.emergencyLeaveBalance =
-                        employee?.emergencyLeaveBalance?.minus(
-                            leave.totalHours
-                        ) ?: 0
-                }
+            val inputRemark = EditText(holder.itemView.context).apply {
+                hint = "Enter decision remark (optional)"
             }
 
-            val currentPosition =
-                holder.adapterPosition
+            AlertDialog.Builder(holder.itemView.context)
+                .setTitle("Approve Leave Request")
+                .setView(inputRemark)
+                .setPositiveButton("Confirm") { _, _ ->
+                    leave.status = "Approved"
+                    leave.decisionRemark = inputRemark.text.toString().trim()
+                    leave.reviewedBy = EmployeeSession.username
 
-            if (
-                currentPosition !=
-                RecyclerView.NO_POSITION
-            ) {
+                    val employee =
+                        UserData.users.find {
+                            it.username.equals(
+                                leave.employeeName,
+                                ignoreCase = true
+                            )
+                        }
 
-                leaveList.removeAt(
-                    currentPosition
-                )
+                    when (leave.leaveType) {
 
-                notifyItemRemoved(
-                    currentPosition
-                )
+                        "Annual Leave" -> {
 
-                if (leaveList.isEmpty()) {
+                            employee?.annualLeaveBalance =
+                                employee?.annualLeaveBalance?.minus(
+                                    leave.totalHours
+                                ) ?: 0
+                        }
 
-                    onListEmpty()
+                        "Medical Leave" -> {
+
+                            employee?.medicalLeaveBalance =
+                                employee?.medicalLeaveBalance?.minus(
+                                    leave.totalHours
+                                ) ?: 0
+                        }
+
+                        "Emergency Leave" -> {
+
+                            employee?.emergencyLeaveBalance =
+                                employee?.emergencyLeaveBalance?.minus(
+                                    leave.totalHours
+                                ) ?: 0
+                        }
+                    }
+
+                    val currentPosition =
+                        holder.adapterPosition
+
+                    if (
+                        currentPosition !=
+                        RecyclerView.NO_POSITION
+                    ) {
+
+                        leaveList.removeAt(
+                            currentPosition
+                        )
+
+                        notifyItemRemoved(
+                            currentPosition
+                        )
+
+                        if (leaveList.isEmpty()) {
+
+                            onListEmpty()
+                        }
+                    }
                 }
-            }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
 
         holder.btnReject.setOnClickListener {
 
-            leave.status = "Rejected"
-
-            val currentPosition =
-                holder.adapterPosition
-
-            if (
-                currentPosition !=
-                RecyclerView.NO_POSITION
-            ) {
-
-                leaveList.removeAt(
-                    currentPosition
-                )
-
-                notifyItemRemoved(
-                    currentPosition
-                )
-
-                if (leaveList.isEmpty()) {
-
-                    onListEmpty()
-                }
+            val inputRemark = EditText(holder.itemView.context).apply {
+                hint = "Enter rejection remark (optional)"
             }
+
+            AlertDialog.Builder(holder.itemView.context)
+                .setTitle("Reject Leave Request")
+                .setView(inputRemark)
+                .setPositiveButton("Confirm") { _, _ ->
+                    leave.status = "Rejected"
+                    leave.decisionRemark = inputRemark.text.toString().trim()
+                    leave.reviewedBy = EmployeeSession.username
+
+                    val currentPosition =
+                        holder.adapterPosition
+
+                    if (
+                        currentPosition !=
+                        RecyclerView.NO_POSITION
+                    ) {
+
+                        leaveList.removeAt(
+                            currentPosition
+                        )
+
+                        notifyItemRemoved(
+                            currentPosition
+                        )
+
+                        if (leaveList.isEmpty()) {
+
+                            onListEmpty()
+                        }
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
         }
     }
 
