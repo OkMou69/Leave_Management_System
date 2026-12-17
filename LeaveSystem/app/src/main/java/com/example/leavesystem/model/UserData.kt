@@ -6,31 +6,30 @@ object UserData {
 
         User(
             "darien",
-            "123",
+            PasswordHasher.hashPassword("123"),
             "IT",
             "EMPLOYEE"
         ),
 
         User(
             "alex",
-            "123",
+            PasswordHasher.hashPassword("123"),
             "HR",
             "EMPLOYEE"
         ),
 
         User(
             "itadmin",
-            "123",
+            PasswordHasher.hashPassword("123"),
             "IT",
             "ADMIN"
         ),
 
         User(
             "hradmin",
-            "123",
+            PasswordHasher.hashPassword("123"),
             "HR",
             "ADMIN"
         )
     )
 }
-
