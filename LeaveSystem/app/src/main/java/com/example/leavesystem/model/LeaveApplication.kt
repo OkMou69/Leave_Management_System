@@ -1,8 +1,5 @@
 package com.example.leavesystem.model
 
-import java.time.LocalTime
-import java.time.Duration
-
 data class LeaveApplication(
 
     val employeeName: String,
@@ -23,8 +20,9 @@ data class LeaveApplication(
 
     var status: String = "Pending",
 
-    var totalHours: Int = 0
+    var totalHours: Int = 0,
+
+    var decisionRemark: String = "",
+
+    var reviewedBy: String = ""
 )
-
-
-
