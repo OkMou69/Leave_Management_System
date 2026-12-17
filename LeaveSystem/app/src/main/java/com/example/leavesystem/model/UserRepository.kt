@@ -40,7 +40,18 @@ object UserRepository {
             emergencyLeaveBalance = entity.emergencyLeaveBalance
         )
     }
-
+    fun getUserByUsername(username: String): User? {
+        val entity = userDao?.findByUsername(username) ?: return null
+        return User(
+            username = entity.username,
+            password = entity.password,
+            department = entity.department,
+            role = entity.role,
+            annualLeaveBalance = entity.annualLeaveBalance,
+            medicalLeaveBalance = entity.medicalLeaveBalance,
+            emergencyLeaveBalance = entity.emergencyLeaveBalance
+        )
+    }
     fun deductLeaveBalance(username: String, leaveType: String, hours: Int) {
         when (leaveType) {
             "Annual Leave" -> userDao?.deductAnnualLeave(username, hours)
