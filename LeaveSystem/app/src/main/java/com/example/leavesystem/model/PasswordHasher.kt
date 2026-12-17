@@ -1,8 +1,8 @@
 package com.example.leavesystem.model
 
+import android.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Base64
 
 object PasswordHasher {
 
@@ -12,15 +12,15 @@ object PasswordHasher {
         val md = MessageDigest.getInstance("SHA-256")
         md.update(salt)
         val hashedBytes = md.digest(password.toByteArray(Charsets.UTF_8))
-        val saltBase64 = Base64.getEncoder().encodeToString(salt)
-        val hashBase64 = Base64.getEncoder().encodeToString(hashedBytes)
+        val saltBase64 = Base64.encodeToString(salt, Base64.NO_WRAP)
+        val hashBase64 = Base64.encodeToString(hashedBytes, Base64.NO_WRAP)
         return "$saltBase64:$hashBase64"
     }
 
     fun verifyPassword(inputPassword: String, storedValue: String): Boolean {
         val parts = storedValue.split(":")
         if (parts.size != 2) return false
-        val salt = Base64.getDecoder().decode(parts[0])
+        val salt = Base64.decode(parts[0], Base64.NO_WRAP)
         val expectedHash = parts[1]
         val computedHash = hashPassword(inputPassword, salt).split(":")[1]
         return MessageDigest.isEqual(
