@@ -71,8 +71,11 @@ class LeaveHistoryAdapter(
         holder.tvHours.text =
             "Hours Requested: ${leave.totalHours}"
 
-        holder.tvReason.text =
-            "Reason: ${leave.reason}"
+        val extraInfo = buildString {
+            if (leave.reviewedBy.isNotBlank()) append("\nReviewed by: ${leave.reviewedBy}")
+            if (leave.decisionRemark.isNotBlank()) append("\nRemark: ${leave.decisionRemark}")
+        }
+        holder.tvReason.text = "Reason: ${leave.reason}$extraInfo"
 
         when (leave.status) {
 
