@@ -10,13 +10,11 @@ import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.leavesystem.R
-import java.util.Calendar
-import java.time.LocalTime
-import java.time.Duration
-import com.example.leavesystem.model.LeaveData
-import com.example.leavesystem.model.LeaveApplication
 import com.example.leavesystem.model.EmployeeSession
-
+import com.example.leavesystem.model.LeaveApplication
+import com.example.leavesystem.model.LeaveData
+import com.example.leavesystem.model.LeaveRepository
+import java.util.Calendar
 
 class ApplyLeaveActivity : AppCompatActivity() {
 
@@ -25,27 +23,13 @@ class ApplyLeaveActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_apply_leave)
 
-        val spLeaveType =
-            findViewById<Spinner>(R.id.spLeaveType)
-
-        val etStartDate =
-            findViewById<EditText>(R.id.etStartDate)
-
-        val etEndDate =
-            findViewById<EditText>(R.id.etEndDate)
-
-        val etStartTime =
-            findViewById<EditText>(R.id.etStartTime)
-
-        val etEndTime =
-            findViewById<EditText>(R.id.etEndTime)
-
-        val etReason =
-            findViewById<EditText>(R.id.etReason)
-
-        val btnSubmit =
-            findViewById<Button>(R.id.btnSubmitLeave)
-
+        val spLeaveType = findViewById<Spinner>(R.id.spLeaveType)
+        val etStartDate = findViewById<EditText>(R.id.etStartDate)
+        val etEndDate = findViewById<EditText>(R.id.etEndDate)
+        val etStartTime = findViewById<EditText>(R.id.etStartTime)
+        val etEndTime = findViewById<EditText>(R.id.etEndTime)
+        val etReason = findViewById<EditText>(R.id.etReason)
+        val btnSubmit = findViewById<Button>(R.id.btnSubmitLeave)
 
         // Leave Type Spinner
         val leaveTypes = arrayOf(
@@ -96,158 +80,101 @@ class ApplyLeaveActivity : AppCompatActivity() {
                 etEndTime.text.isEmpty() ||
                 etReason.text.isEmpty()
             ) {
-
                 Toast.makeText(
                     this,
                     "Please fill all fields",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 return@setOnClickListener
             }
 
-            val startDate =
-                etStartDate.text.toString()
+            val startDate = etStartDate.text.toString()
+            val endDate = etEndDate.text.toString()
+            val startParts = startDate.split("/")
+            val endParts = endDate.split("/")
 
-            val endDate =
-                etEndDate.text.toString()
+            val start = Calendar.getInstance().apply {
+                set(
+                    startParts[2].toInt(),
+                    startParts[1].toInt() - 1,
+                    startParts[0].toInt()
+                )
+            }
 
-            val startParts =
-                startDate.split("/")
-
-            val endParts =
-                endDate.split("/")
-
-            val start =
-                java.util.Calendar.getInstance().apply {
-                    set(
-                        startParts[2].toInt(),
-                        startParts[1].toInt() - 1,
-                        startParts[0].toInt()
-                    )
-                }
-
-            val end =
-                java.util.Calendar.getInstance().apply {
-                    set(
-                        endParts[2].toInt(),
-                        endParts[1].toInt() - 1,
-                        endParts[0].toInt()
-                    )
-                }
+            val end = Calendar.getInstance().apply {
+                set(
+                    endParts[2].toInt(),
+                    endParts[1].toInt() - 1,
+                    endParts[0].toInt()
+                )
+            }
 
             if (end.before(start)) {
-
                 Toast.makeText(
                     this,
                     "End Date must be later than Start Date",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 return@setOnClickListener
             }
 
-            val startHour =
-                etStartTime.text.toString()
-                    .split(":")[0]
-                    .toInt()
-
-            val endHour =
-                etEndTime.text.toString()
-                    .split(":")[0]
-                    .toInt()
+            val startHour = etStartTime.text.toString().split(":")[0].toInt()
+            val endHour = etEndTime.text.toString().split(":")[0].toInt()
 
             if (endHour <= startHour) {
-
                 Toast.makeText(
                     this,
                     "End Time must be later than Start Time",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 return@setOnClickListener
             }
 
-            val totalHours =
-                endHour - startHour
+            val totalHours = endHour - startHour
 
             if (totalHours > 8) {
-
                 Toast.makeText(
                     this,
                     "Maximum leave duration is 8 hours",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 return@setOnClickListener
             }
 
-            val currentUser =
-                EmployeeSession.currentUser
+            val currentUser = EmployeeSession.currentUser
 
-            val availableBalance =
-                when (
-                    spLeaveType.selectedItem.toString()
-                ) {
-
-                    "Annual Leave" ->
-                        currentUser?.annualLeaveBalance ?: 0
-
-                    "Medical Leave" ->
-                        currentUser?.medicalLeaveBalance ?: 0
-
-                    "Emergency Leave" ->
-                        currentUser?.emergencyLeaveBalance ?: 0
-
-                    else -> Int.MAX_VALUE
-                }
+            val availableBalance = when (spLeaveType.selectedItem.toString()) {
+                "Annual Leave" -> currentUser?.annualLeaveBalance ?: 0
+                "Medical Leave" -> currentUser?.medicalLeaveBalance ?: 0
+                "Emergency Leave" -> currentUser?.emergencyLeaveBalance ?: 0
+                else -> Int.MAX_VALUE
+            }
 
             if (totalHours > availableBalance) {
-
                 Toast.makeText(
                     this,
                     "Insufficient Leave Balance",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 return@setOnClickListener
             }
 
-            val leaveApplication =
-                LeaveApplication(
-
-                    employeeName =
-                        EmployeeSession.username,
-
-                    department =
-                        EmployeeSession.department,
-
-                    leaveType =
-                        spLeaveType.selectedItem.toString(),
-
-                    startDate =
-                        etStartDate.text.toString(),
-
-                    endDate =
-                        etEndDate.text.toString(),
-
-                    startTime =
-                        etStartTime.text.toString(),
-
-                    endTime =
-                        etEndTime.text.toString(),
-
-                    reason =
-                        etReason.text.toString(),
-
-                    status = "Pending",
-
-                    totalHours = totalHours
-                )
-
-            LeaveData.leaveApplications.add(
-                leaveApplication
+            val leaveApplication = LeaveApplication(
+                employeeName = EmployeeSession.username,
+                department = EmployeeSession.department,
+                leaveType = spLeaveType.selectedItem.toString(),
+                startDate = startDate,
+                endDate = endDate,
+                startTime = etStartTime.text.toString(),
+                endTime = etEndTime.text.toString(),
+                reason = etReason.text.toString(),
+                status = "Pending",
+                totalHours = totalHours
             )
+
+            // 同时写入内存列表与 Room SQLite 数据库
+            LeaveData.leaveApplications.add(leaveApplication)
+            LeaveRepository.addLeaveApplication(leaveApplication)
 
             Toast.makeText(
                 this,
@@ -260,17 +187,11 @@ class ApplyLeaveActivity : AppCompatActivity() {
     }
 
     private fun showDatePicker(editText: EditText) {
-
         val calendar = Calendar.getInstance()
-
         DatePickerDialog(
             this,
             { _, year, month, day ->
-
-                editText.setText(
-                    "$day/${month + 1}/$year"
-                )
-
+                editText.setText("$day/${month + 1}/$year")
             },
             calendar.get(Calendar.YEAR),
             calendar.get(Calendar.MONTH),
@@ -279,28 +200,19 @@ class ApplyLeaveActivity : AppCompatActivity() {
     }
 
     private fun showTimePicker(editText: EditText) {
-
         TimePickerDialog(
             this,
             { _, hour, minute ->
-
-                editText.setText(
-                    String.format(
-                        "%02d:%02d",
-                        hour,
-                        minute
-                    )
-                )
-
+                editText.setText(String.format("%02d:%02d", hour, minute))
             },
             8,
             0,
             false
         ).show()
     }
+
     override fun finish() {
         super.finish()
-
         @Suppress("DEPRECATION")
         overridePendingTransition(
             R.anim.slide_in_left,
