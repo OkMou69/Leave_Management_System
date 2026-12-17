@@ -9,6 +9,9 @@ import androidx.appcompat.app.AppCompatActivity
 import com.example.leavesystem.admin.AdminDashboardActivity
 import com.example.leavesystem.employee.EmployeeDashboardActivity
 import com.example.leavesystem.model.EmployeeSession
+import com.example.leavesystem.model.LeaveRepository
+import com.example.leavesystem.model.PasswordHasher
+import com.example.leavesystem.model.UserData
 import com.example.leavesystem.model.UserRepository
 
 class LoginActivity : AppCompatActivity() {
@@ -16,7 +19,8 @@ class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
-
+        UserRepository.init(this)
+        LeaveRepository.init(this)
         val btnLogin = findViewById<Button>(R.id.btnLogin)
 
         btnLogin.setOnClickListener {
@@ -34,7 +38,11 @@ class LoginActivity : AppCompatActivity() {
             }
 
             val username = email.text.toString().trim()
-            val user = UserRepository.authenticate(username, password.text.toString())
+
+            val user = UserData.users.find {
+                it.username == username &&
+                        PasswordHasher.verifyPassword(password.text.toString(), it.password)
+            }
 
             if (user == null) {
                 Toast.makeText(
