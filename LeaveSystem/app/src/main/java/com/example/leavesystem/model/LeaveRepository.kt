@@ -31,18 +31,16 @@ object LeaveRepository {
     }
 
     fun getLeavesByEmployee(employeeName: String): List<LeaveApplication> {
-        val entities = leaveDao?.getLeavesByEmployee(employeeName) ?: return emptyList()
-        return entities.map { it.toModel() }
+        return leaveDao?.getLeavesByEmployee(employeeName)?.map { it.toModel() } ?: emptyList()
     }
 
     fun getPendingByDepartment(department: String): MutableList<LeaveApplication> {
-        val entities = leaveDao?.getPendingByDepartment(department) ?: return mutableListOf()
-        return entities.map { it.toModel() }.toMutableList()
+        return leaveDao?.getPendingByDepartment(department)?.map { it.toModel() }?.toMutableList()
+            ?: mutableListOf()
     }
 
     fun getHistoryByDepartment(department: String): List<LeaveApplication> {
-        val entities = leaveDao?.getHistoryByDepartment(department) ?: return emptyList()
-        return entities.map { it.toModel() }
+        return leaveDao?.getHistoryByDepartment(department)?.map { it.toModel() } ?: emptyList()
     }
 
     fun updateLeaveStatus(id: Int, newStatus: String) {
@@ -63,21 +61,19 @@ object LeaveRepository {
         }
     }
 
-    private fun LeaveEntity.toModel(): LeaveApplication {
-        return LeaveApplication(
-            employeeName = employeeName,
-            department = department,
-            leaveType = leaveType,
-            startDate = date,
-            endDate = date,
-            startTime = startTime,
-            endTime = endTime,
-            reason = reason,
-            status = status,
-            totalHours = totalHours,
-            id = id,
-            decisionRemark = decisionRemark,
-            reviewedBy = reviewedBy
-        )
-    }
+    private fun LeaveEntity.toModel(): LeaveApplication = LeaveApplication(
+        employeeName = employeeName,
+        department = department,
+        leaveType = leaveType,
+        startDate = date,
+        endDate = date,
+        startTime = startTime,
+        endTime = endTime,
+        reason = reason,
+        status = status,
+        totalHours = totalHours,
+        id = id,
+        decisionRemark = decisionRemark,
+        reviewedBy = reviewedBy
+    )
 }

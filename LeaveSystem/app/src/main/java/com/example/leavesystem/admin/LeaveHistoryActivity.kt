@@ -6,42 +6,26 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.leavesystem.R
 import com.example.leavesystem.model.EmployeeSession
-import com.example.leavesystem.model.LeaveData
+import com.example.leavesystem.model.LeaveRepository
 
 class LeaveHistoryActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setContentView(
-            R.layout.activity_approve_leave
-        )
+        setContentView(R.layout.activity_approve_leave)
 
-        val rvHistory =
-            findViewById<RecyclerView>(
-                R.id.rvHistory
-            )
+        val rvHistory = findViewById<RecyclerView>(R.id.rvHistory)
 
-        val historyList =
-            LeaveData.leaveApplications.filter {
+        LeaveRepository.init(this)
+        val historyList = LeaveRepository.getHistoryByDepartment(EmployeeSession.department)
 
-                it.department ==
-                        EmployeeSession.department &&
-
-                        it.status != "Pending"
-            }
-
-        rvHistory.layoutManager =
-            LinearLayoutManager(this)
-
-        rvHistory.adapter =
-            LeaveHistoryAdapter(
-                historyList
-            )
+        rvHistory.layoutManager = LinearLayoutManager(this)
+        rvHistory.adapter = LeaveHistoryAdapter(historyList)
     }
+
     override fun finish() {
         super.finish()
-
         @Suppress("DEPRECATION")
         overridePendingTransition(
             R.anim.slide_in_left,
