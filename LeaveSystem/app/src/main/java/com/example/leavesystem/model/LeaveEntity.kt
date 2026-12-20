@@ -14,5 +14,7 @@ data class LeaveEntity(
     val endTime: String,
     val totalHours: Int,
     val reason: String,
-    val status: String
+    val status: String,
+    val decisionRemark: String = "",
+    val reviewedBy: String = ""
 )

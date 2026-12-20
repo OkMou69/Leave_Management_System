@@ -23,7 +23,9 @@ object LeaveRepository {
                 endTime = application.endTime,
                 totalHours = application.totalHours,
                 reason = application.reason,
-                status = application.status
+                status = application.status,
+                decisionRemark = application.decisionRemark,
+                reviewedBy = application.reviewedBy
             )
         )
     }
@@ -45,10 +47,17 @@ object LeaveRepository {
         leaveDao?.updateStatus(id, newStatus)
     }
 
-    fun updateLeaveStatus(leave: LeaveApplication, newStatus: String) {
+    fun updateLeaveStatus(
+        leave: LeaveApplication,
+        newStatus: String,
+        remark: String = "",
+        reviewedBy: String = ""
+    ) {
         leave.status = newStatus
+        leave.decisionRemark = remark
+        leave.reviewedBy = reviewedBy
         if (leave.id != 0) {
-            leaveDao?.updateStatus(leave.id, newStatus)
+            leaveDao?.updateDecision(leave.id, newStatus, remark, reviewedBy)
         }
     }
 
@@ -63,6 +72,8 @@ object LeaveRepository {
         reason = reason,
         status = status,
         totalHours = totalHours,
-        id = id
+        id = id,
+        decisionRemark = decisionRemark,
+        reviewedBy = reviewedBy
     )
 }

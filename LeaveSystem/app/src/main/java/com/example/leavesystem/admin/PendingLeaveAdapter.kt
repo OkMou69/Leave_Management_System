@@ -1,12 +1,15 @@
 package com.example.leavesystem.admin
 
+import android.app.AlertDialog
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.leavesystem.R
+import com.example.leavesystem.model.EmployeeSession
 import com.example.leavesystem.model.LeaveApplication
 import com.example.leavesystem.model.LeaveRepository
 import com.example.leavesystem.model.UserRepository
@@ -16,9 +19,7 @@ class PendingLeaveAdapter(
     private val onListEmpty: () -> Unit
 ) : RecyclerView.Adapter<PendingLeaveAdapter.ViewHolder>() {
 
-    class ViewHolder(view: View) :
-        RecyclerView.ViewHolder(view) {
-
+    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvEmployee = view.findViewById<TextView>(R.id.tvEmployee)
         val tvDepartment = view.findViewById<TextView>(R.id.tvDepartment)
         val tvLeaveType = view.findViewById<TextView>(R.id.tvLeaveType)
@@ -29,19 +30,13 @@ class PendingLeaveAdapter(
         val btnReject = view.findViewById<Button>(R.id.btnReject)
     }
 
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): ViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_pending_leave, parent, false)
         return ViewHolder(view)
     }
 
-    override fun onBindViewHolder(
-        holder: ViewHolder,
-        position: Int
-    ) {
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val leave = leaveList[position]
 
         holder.tvEmployee.text = leave.employeeName
@@ -66,19 +61,50 @@ class PendingLeaveAdapter(
         }
 
         holder.btnApprove.setOnClickListener {
-            LeaveRepository.updateLeaveStatus(leave, "Approved")
-            UserRepository.deductLeaveBalance(
-                username = leave.employeeName,
-                leaveType = leave.leaveType,
-                hours = leave.totalHours
-            )
-            removeItem(holder)
+            showDecisionDialog(holder, leave, "Approved")
         }
 
         holder.btnReject.setOnClickListener {
-            LeaveRepository.updateLeaveStatus(leave, "Rejected")
-            removeItem(holder)
+            showDecisionDialog(holder, leave, "Rejected")
         }
+    }
+
+    private fun showDecisionDialog(
+        holder: ViewHolder,
+        leave: LeaveApplication,
+        newStatus: String
+    ) {
+        val context = holder.itemView.context
+        val etRemark = EditText(context).apply {
+            hint = "Enter decision remark (optional)"
+        }
+
+        AlertDialog.Builder(context)
+            .setTitle("$newStatus Leave")
+            .setMessage("Add a remark for ${leave.employeeName}:")
+            .setView(etRemark)
+            .setPositiveButton("Confirm") { _, _ ->
+                val remark = etRemark.text.toString().trim()
+                val reviewer = EmployeeSession.username
+
+                LeaveRepository.updateLeaveStatus(
+                    leave = leave,
+                    newStatus = newStatus,
+                    remark = remark,
+                    reviewedBy = reviewer
+                )
+
+                if (newStatus == "Approved") {
+                    UserRepository.deductLeaveBalance(
+                        username = leave.employeeName,
+                        leaveType = leave.leaveType,
+                        hours = leave.totalHours
+                    )
+                }
+                removeItem(holder)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun removeItem(holder: ViewHolder) {
@@ -92,7 +118,5 @@ class PendingLeaveAdapter(
         }
     }
 
-    override fun getItemCount(): Int {
-        return leaveList.size
-    }
+    override fun getItemCount(): Int = leaveList.size
 }
