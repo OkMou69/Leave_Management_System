@@ -8,63 +8,35 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.leavesystem.R
 import com.example.leavesystem.model.EmployeeSession
-import com.example.leavesystem.model.LeaveData
+import com.example.leavesystem.model.LeaveRepository
 
 class LeaveRecordActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        setContentView(
-            R.layout.activity_leave_records
-        )
+        setContentView(R.layout.activity_leave_records)
 
-        val rvLeaveRecords =
-            findViewById<RecyclerView>(
-                R.id.rvLeaveRecords
-            )
+        val rvLeaveRecords = findViewById<RecyclerView>(R.id.rvLeaveRecords)
+        val layoutEmpty = findViewById<LinearLayout>(R.id.layoutEmpty)
 
-        val layoutEmpty =
-            findViewById<LinearLayout>(
-                R.id.layoutEmpty
-            )
-
-        val myRecords =
-            LeaveData.leaveApplications.filter {
-
-                it.employeeName.equals(
-                    EmployeeSession.employeeName,
-                    ignoreCase = true
-                )
-            }
+        // 确保 Room 数据库已初始化并按当前登录用户名读取
+        LeaveRepository.init(this)
+        val myRecords = LeaveRepository.getLeavesByEmployee(EmployeeSession.username)
 
         if (myRecords.isEmpty()) {
-
-            layoutEmpty.visibility =
-                View.VISIBLE
-
-            rvLeaveRecords.visibility =
-                View.GONE
-
+            layoutEmpty.visibility = View.VISIBLE
+            rvLeaveRecords.visibility = View.GONE
         } else {
-
-            layoutEmpty.visibility =
-                View.GONE
-
-            rvLeaveRecords.visibility =
-                View.VISIBLE
-
-            rvLeaveRecords.layoutManager =
-                LinearLayoutManager(this)
-
-            rvLeaveRecords.adapter =
-                LeaveRecordAdapter(myRecords)
+            layoutEmpty.visibility = View.GONE
+            rvLeaveRecords.visibility = View.VISIBLE
+            rvLeaveRecords.layoutManager = LinearLayoutManager(this)
+            rvLeaveRecords.adapter = LeaveRecordAdapter(myRecords)
         }
     }
 
     override fun finish() {
         super.finish()
-
         @Suppress("DEPRECATION")
         overridePendingTransition(
             R.anim.slide_in_left,
